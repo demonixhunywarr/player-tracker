@@ -14,7 +14,6 @@ import java.util.List;
 final class Hud {
 	private static final Identifier ICON = Identifier.fromNamespaceAndPath("playertracker", "textures/gui/icon.png");
 	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-	private static final int MAX_PLAYERS = 8;
 	private static final int ICON_SIZE = 24;
 	private static final int LINE = 11;
 
@@ -24,12 +23,14 @@ final class Hud {
 
 	static void draw(GuiGraphics g, boolean preview) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.level == null) return;
 		Config c = PlayerTracker.config;
-
-		List<String> lines = lines(mc, c);
-		if (lines.isEmpty()) {
-			lines.add(preview ? "Steve  12m ↗  [100, 64, -20]" : "No players nearby");
+		List<String> lines;
+		if (mc.player != null && mc.level != null) {
+			lines = lines(mc, c);
+		} else if (preview) {
+			lines = sample(c);
+		} else {
+			return;
 		}
 
 		int textTop = c.icon ? ICON_SIZE + 2 : LINE + 2;
@@ -51,9 +52,9 @@ final class Hud {
 			g.blit(RenderPipelines.GUI_TEXTURED, ICON, 0, 0, 0f, 0f, ICON_SIZE, ICON_SIZE, 128, 128, 128, 128);
 			titleX = ICON_SIZE + 4;
 		}
-		g.drawString(mc.font, "PLAYER TRACKER", titleX, c.icon ? 8 : 0, 0xFFFF2B45, true);
+		g.drawString(mc.font, "PLAYER TRACKER", titleX, c.icon ? 8 : 0, c.titleColor, true);
 		for (int i = 0; i < lines.size(); i++) {
-			g.drawString(mc.font, lines.get(i), 0, textTop + i * LINE, 0xFFFFFFFF, true);
+			g.drawString(mc.font, lines.get(i), 0, textTop + i * LINE, c.textColor, true);
 		}
 		g.pose().popMatrix();
 	}
@@ -68,15 +69,31 @@ final class Hud {
 		others.sort(Comparator.comparingDouble((Player p) -> me.distanceTo(p)));
 
 		List<String> out = new ArrayList<>();
-		for (Player p : others.subList(0, Math.min(MAX_PLAYERS, others.size()))) {
-			StringBuilder s = new StringBuilder(p.getName().getString());
-			if (c.distance) s.append("  ").append(Math.round(me.distanceTo(p))).append('m');
-			if (c.arrow) s.append(' ').append(arrow(me, p));
+		if (!others.isEmpty()) {
+			// Details for the nearest player only; the rest are just counted.
+			Player p = others.get(0);
+			out.add(p.getName().getString()
+					+ (c.distance ? "  " + Math.round(me.distanceTo(p)) + "m" : "")
+					+ (c.arrow ? " " + arrow(me, p) : ""));
 			if (c.coords) {
-				s.append("  [").append(p.getBlockX()).append(", ").append(p.getBlockY()).append(", ").append(p.getBlockZ()).append(']');
+				out.add("XYZ: " + p.getBlockX() + ", " + p.getBlockY() + ", " + p.getBlockZ());
 			}
-			out.add(s.toString());
 		}
+		out.add(countLine(others.size() - 1));
+		return out;
+	}
+
+	private static String countLine(int more) {
+		if (more <= 0) return "No more players";
+		return "+" + more + (more == 1 ? " more player" : " more players");
+	}
+
+	/** Example text for the settings screen when no world is open. */
+	private static List<String> sample(Config c) {
+		List<String> out = new ArrayList<>();
+		out.add("Steve" + (c.distance ? "  12m" : "") + (c.arrow ? " ↗" : ""));
+		if (c.coords) out.add("XYZ: 100, 64, -20");
+		out.add(countLine(2));
 		return out;
 	}
 

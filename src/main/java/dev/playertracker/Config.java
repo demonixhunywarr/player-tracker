@@ -17,6 +17,8 @@ public class Config {
 	public boolean distance = true;
 	public boolean arrow = true;
 	public boolean coords = true;
+	public int titleColor = 0xFFFF2B45;
+	public int textColor = 0xFFFFFFFF;
 
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("playertracker.json");
 

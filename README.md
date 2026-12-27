@@ -1,6 +1,7 @@
 # Player Tracker (Fabric, Minecraft 1.21.11)
 
-Keys: O = move/resize screen, H = show/hide.
+Keys: O = settings screen, H = show/hide. With Mod Menu installed, the settings
+also open from the Mods list. Shows the nearest player and counts the others.
 
 ## Build the .jar in your browser (no install needed)
 1. Create a free account on github.com, then make a new repository.
@@ -8,7 +9,7 @@ Keys: O = move/resize screen, H = show/hide.
 3. Check that `.github/workflows/build.yml` is in the repository. If not (hidden folders are
    sometimes skipped): Add file > Create new file, type that exact path, paste the file's contents, commit.
 4. Open the Actions tab, open the finished "build" run, download "Artifacts".
-5. Inside is playertracker-1.0.0.jar (not the -sources one).
+5. Inside is playertracker-1.1.0.jar (not the -sources one).
 
 ## Build on a PC instead
 Install JDK 21 or newer, open a terminal in this folder, run `gradlew.bat build`

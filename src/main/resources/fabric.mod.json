@@ -6,6 +6,6 @@
   "description": "Movable, resizable text HUD showing nearby players.",
   "icon": "assets/playertracker/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["dev.playertracker.PlayerTracker"] },
+  "entrypoints": { "client": ["dev.playertracker.PlayerTracker"], "modmenu": ["dev.playertracker.ModMenuIntegration"] },
   "depends": { "fabricloader": ">=0.18.1", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
 }

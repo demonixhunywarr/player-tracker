@@ -7,21 +7,36 @@ import net.minecraft.network.chat.Component;
 
 /** Black themed editor: drag the tracker to move it, scroll to resize it. */
 final class EditScreen extends Screen {
-	private static final String[] NAMES = {"Icon", "Distance", "Arrow", "Coords", "Reset", "Done"};
-	private static final int BW = 62;
+	private static final String[] NAMES = {
+		"Size -", "Size +", "Corner", "Reset",
+		"Title color", "Text color", "Icon", "Show/Hide",
+		"Distance", "Arrow", "Coords", "Done"
+	};
+	private static final int[] COLORS = {
+		0xFFFF2B45, 0xFFFFFFFF, 0xFF55FFFF, 0xFF55FF55, 0xFFFFFF55, 0xFFFFAA00, 0xFFFF55FF, 0xFF5599FF
+	};
+	private static final int BW = 74;
 	private static final int BH = 20;
 
+	private final Screen parent;
 	private boolean dragging;
 	private double grabX;
 	private double grabY;
+	private int corner;
 
-	EditScreen() {
+	EditScreen(Screen parent) {
 		super(Component.literal("Player Tracker"));
+		this.parent = parent;
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.setScreen(parent);
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		g.fill(0, 0, width, height, 0xB0000000);
+		g.fill(0, 0, width, height, minecraft.level == null ? 0xFF000000 : 0xB0000000);
 	}
 
 	@Override
@@ -31,22 +46,28 @@ final class EditScreen extends Screen {
 		Hud.draw(g, true);
 
 		// outline around the movable area
-		int x = left();
-		int y = top();
 		int w = Math.round(Hud.width * c.scale);
 		int h = Math.round(Hud.height * c.scale);
-		outline(g, x - 2, y - 2, w + 4, h + 4, 0xFFFF2B45);
+		outline(g, left() - 2, top() - 2, w + 4, h + 4, 0xFFFF2B45);
 
-		g.drawCenteredString(font, "Drag to move  |  Scroll to resize  (" + Math.round(c.scale * 100) + "%)", width / 2, height - 46, 0xFFFFFFFF);
+		g.drawCenteredString(font, "Drag the tracker to move it. Size: " + Math.round(c.scale * 100) + "%", width / 2, buttonY(0) - 14, 0xFFFFFFFF);
 
-		boolean[] on = {c.icon, c.distance, c.arrow, c.coords, true, true};
 		for (int i = 0; i < NAMES.length; i++) {
 			int bx = buttonX(i);
-			int by = height - 30;
+			int by = buttonY(i);
+			boolean on = switch (i) {
+				case 6 -> c.icon;
+				case 7 -> c.visible;
+				case 8 -> c.distance;
+				case 9 -> c.arrow;
+				case 10 -> c.coords;
+				default -> true;
+			};
+			int text = i == 4 ? c.titleColor : i == 5 ? c.textColor : on ? 0xFFFFFFFF : 0xFF777777;
 			boolean hover = inside(mouseX, mouseY, bx, by, BW, BH);
 			g.fill(bx, by, bx + BW, by + BH, hover ? 0xFF222222 : 0xFF000000);
-			outline(g, bx, by, BW, BH, on[i] ? 0xFFFF2B45 : 0xFF555555);
-			g.drawCenteredString(font, NAMES[i], bx + BW / 2, by + 6, on[i] ? 0xFFFFFFFF : 0xFF888888);
+			outline(g, bx, by, BW, BH, on ? 0xFFFF2B45 : 0xFF555555);
+			g.drawCenteredString(font, NAMES[i], bx + BW / 2, by + 6, text);
 		}
 	}
 
@@ -58,17 +79,25 @@ final class EditScreen extends Screen {
 		double my = event.y();
 
 		for (int i = 0; i < NAMES.length; i++) {
-			if (!inside(mx, my, buttonX(i), height - 30, BW, BH)) continue;
+			if (!inside(mx, my, buttonX(i), buttonY(i), BW, BH)) continue;
 			switch (i) {
-				case 0 -> c.icon = !c.icon;
-				case 1 -> c.distance = !c.distance;
-				case 2 -> c.arrow = !c.arrow;
-				case 3 -> c.coords = !c.coords;
-				case 4 -> {
+				case 0 -> resize(-0.1f);
+				case 1 -> resize(0.1f);
+				case 2 -> nextCorner();
+				case 3 -> {
 					c.x = 0.02f;
 					c.y = 0.05f;
 					c.scale = 1f;
+					c.titleColor = 0xFFFF2B45;
+					c.textColor = 0xFFFFFFFF;
 				}
+				case 4 -> c.titleColor = nextColor(c.titleColor);
+				case 5 -> c.textColor = nextColor(c.textColor);
+				case 6 -> c.icon = !c.icon;
+				case 7 -> c.visible = !c.visible;
+				case 8 -> c.distance = !c.distance;
+				case 9 -> c.arrow = !c.arrow;
+				case 10 -> c.coords = !c.coords;
 				default -> onClose();
 			}
 			return true;
@@ -102,9 +131,28 @@ final class EditScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		Config c = PlayerTracker.config;
-		c.scale = (float) Math.max(0.5, Math.min(3.0, c.scale + Math.signum(scrollY) * 0.1));
+		resize((float) Math.signum(scrollY) * 0.1f);
 		return true;
+	}
+
+	private void resize(float step) {
+		Config c = PlayerTracker.config;
+		c.scale = Math.max(0.5f, Math.min(3.0f, c.scale + step));
+	}
+
+	/** Top left, top right, bottom right, bottom left. */
+	private void nextCorner() {
+		Config c = PlayerTracker.config;
+		corner = (corner + 1) % 4;
+		c.x = corner == 1 || corner == 2 ? 1f : 0f;
+		c.y = corner >= 2 ? 1f : 0f;
+	}
+
+	private static int nextColor(int current) {
+		for (int i = 0; i < COLORS.length; i++) {
+			if (COLORS[i] == current) return COLORS[(i + 1) % COLORS.length];
+		}
+		return COLORS[0];
 	}
 
 	@Override
@@ -128,7 +176,11 @@ final class EditScreen extends Screen {
 	}
 
 	private int buttonX(int i) {
-		return width / 2 - (NAMES.length * (BW + 4)) / 2 + i * (BW + 4);
+		return width / 2 - (4 * BW + 12) / 2 + (i % 4) * (BW + 4);
+	}
+
+	private int buttonY(int i) {
+		return height / 2 - 34 + (i / 4) * (BH + 4);
 	}
 
 	private static boolean inside(double mx, double my, int x, int y, int w, int h) {

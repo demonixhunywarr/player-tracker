@@ -21,7 +21,7 @@ public class PlayerTracker implements ClientModInitializer {
 		KeyMapping toggle = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.playertracker.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (edit.consumeClick()) client.setScreen(new EditScreen());
+			while (edit.consumeClick()) client.setScreen(new EditScreen(client.screen));
 			while (toggle.consumeClick()) {
 				config.visible = !config.visible;
 				config.save();
