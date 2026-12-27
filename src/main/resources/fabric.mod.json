@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "playertracker",
+  "version": "${version}",
+  "name": "Player Tracker",
+  "description": "Movable, resizable text HUD showing nearby players.",
+  "icon": "assets/playertracker/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.playertracker.PlayerTracker"] },
+  "depends": { "fabricloader": ">=0.18.1", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}
